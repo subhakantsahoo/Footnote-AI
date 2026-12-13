@@ -15,5 +15,10 @@ export async function getVectorStore(googleKey?: string) {
     collectionName: "pdf-docs",
   });
   await vectorStore.ensureCollection(); // creates the collection on first use
+
+  // Qdrant Cloud only filters on indexed fields. Creating an index that already exists is fine.
+  for (const field of ["metadata.userId", "metadata.documentId"]) {
+    await vectorStore.client.createPayloadIndex("pdf-docs", { field_name: field, field_schema: "keyword", wait: true });
+  }
   return vectorStore;
 }
