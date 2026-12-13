@@ -1,0 +1,16 @@
+# Keeps the Render backend awake during the day, so reviewers don't wait for a cold start.
+# Render's free tier sleeps after 15 minutes idle; this pings /health every 14 minutes.
+# Daytime only (about 7:30 AM to 9:30 PM IST) to stay well inside Render's 750 free hours a month.
+name: Keep backend awake
+
+on:
+  schedule:
+    - cron: "*/14 2-15 * * *" # UTC: 02:00-15:59 = IST 07:30-21:29
+  workflow_dispatch: # also lets you run it by hand from the Actions tab
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping /health
+        run: curl --fail --silent --show-error --max-time 90 --retry 2 https://footnote-ai.onrender.com/health
