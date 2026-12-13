@@ -1,0 +1,16 @@
+# dependencies
+node_modules
+
+# TypeScript build output
+dist
+*.tsbuildinfo
+
+# secrets (keep .env.example)
+.env
+.env*.local
+
+# uploaded user files: private, never commit
+uploads/
+
+# logs
+*.log
