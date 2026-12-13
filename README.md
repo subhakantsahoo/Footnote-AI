@@ -90,7 +90,7 @@ Small extras: greetings and "thanks" get a direct reply without any search, user
 1. **Shared free quota.** Users without their own keys use mine. Heavy use can hit Groq or Gemini rate limits, and every user then gets errors.
 2. **Threshold tuned on one document.** 0.5 worked on the test PDF; other documents may need a different value.
 3. **LLM output format.** If the model returns invalid JSON, the answer becomes "couldn't find". That's safe, but it can hide a correct answer.
-4. **Free hosting.** Render's free tier sleeps after 15 minutes. A GitHub Actions job (`.github/workflows/keep-awake.yml`) pings `/health` every 14 minutes from about 7:30 AM to 9:30 PM IST; outside those hours the first request can take up to a minute. Qdrant's free cluster is suspended after a week without use. Render's disk is also temporary: a restart during processing loses the uploaded file, and that document ends in an error status.
+4. **Free hosting.** Render's free tier sleeps after 15 minutes. A GitHub Actions job (`.github/workflows/keep-awake.yml`) pings `/health` every 10 minutes from about 7:30 AM to 9:30 PM IST; outside those hours the first request can take up to a minute. Qdrant's free cluster is suspended after a week without use. Render's disk is also temporary: a restart during processing loses the uploaded file, and that document ends in an error status.
 5. **Keys in the browser.** Users' own API keys are stored in `localStorage`, readable by any script on the page if there were an XSS bug.
 
 ## AI setup
