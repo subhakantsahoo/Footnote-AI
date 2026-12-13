@@ -1,20 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes } from "react";
 
-export const APP_NAME = "Gist";
-
 export const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action";
-
-export function Logo({ href = "/" }: { href?: string }) {
-  return (
-    <Link href={href} className={`inline-flex items-center gap-2 rounded-control text-lg font-bold tracking-tight ${focusRing}`}>
-      <span aria-hidden className="h-4 w-2.5 -skew-x-12 rounded-[1px] bg-highlight ring-1 ring-ink/15" />
-      {APP_NAME}
-    </Link>
-  );
-}
 
 type Variant = "primary" | "secondary" | "quiet" | "danger";
 
@@ -82,7 +70,6 @@ export function FormError({ message }: { message?: string }) {
   );
 }
 
-/** Modal built on the native <dialog> element: focus trapping and Escape come for free. */
 export function Dialog({
   open,
   onClose,
@@ -123,7 +110,6 @@ export function Dialog({
   );
 }
 
-/** Small dropdown menu for per-item actions. */
 export function Menu({ label, items }: { label: string; items: { label: string; onSelect: () => void; danger?: boolean }[] }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);

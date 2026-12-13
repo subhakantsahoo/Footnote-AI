@@ -8,7 +8,6 @@ export interface FilePickerHandle {
   open: () => void;
 }
 
-/** Hidden file input that can be opened from anywhere via a ref. */
 export const HiddenFileInput = forwardRef<FilePickerHandle, { onFiles: (files: File[]) => void }>(function HiddenFileInput(
   { onFiles },
   ref,
@@ -32,7 +31,6 @@ export const HiddenFileInput = forwardRef<FilePickerHandle, { onFiles: (files: F
   );
 });
 
-/** A button that opens the system file picker. */
 export function FilePickerButton({
   onFiles,
   children = "Upload document",

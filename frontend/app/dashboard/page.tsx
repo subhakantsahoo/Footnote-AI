@@ -1,23 +1,26 @@
 "use client";
 
+import { useClerk, useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Chat, citationState } from "@/components/dashboard/Chat";
 import { DocumentList } from "@/components/dashboard/DocumentList";
 import { Dropzone } from "@/components/dashboard/Dropzone";
 import { FilePickerButton, HiddenFileInput, type FilePickerHandle } from "@/components/dashboard/FilePicker";
+import { KeysDialog } from "@/components/dashboard/KeysDialog";
 import { SourcePanel } from "@/components/dashboard/SourcePanel";
-import { Button, Dialog, Logo, Toast } from "@/components/ui";
+import { Button, Dialog, Toast } from "@/components/ui";
 import { api } from "@/lib/api";
 import { sameName, validateFile } from "@/lib/files";
-import type { ChatMessage, Citation, DocumentContent, DocumentItem, Session } from "@/lib/types";
+import type { ChatMessage, Citation, DocumentContent, DocumentItem } from "@/lib/types";
 
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 const errorText = (err: unknown, fallback: string) => (err instanceof Error && err.message ? err.message : fallback);
 
 export default function DashboardPage() {
   const router = useRouter();
-  const [session, setSession] = useState<Session | null>(null);
+  const { isLoaded, isSignedIn, user } = useUser();
+  const { signOut } = useClerk();
   const [docs, setDocs] = useState<DocumentItem[]>([]);
   const [contents, setContents] = useState<Record<string, DocumentContent>>({});
   const [contentErrors, setContentErrors] = useState<Record<string, string>>({});
@@ -33,36 +36,31 @@ export default function DashboardPage() {
   const [deleteTarget, setDeleteTarget] = useState<DocumentItem | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [keysOpen, setKeysOpen] = useState(false);
   const clearToast = useCallback(() => setToast(null), []);
 
   const versionInput = useRef<FilePickerHandle>(null);
   const versionTarget = useRef<DocumentItem | null>(null);
 
-  /* ---------- Load ---------- */
-
   useEffect(() => {
+    if (!isLoaded) return;
+    if (!isSignedIn) {
+      router.replace("/login");
+      return;
+    }
     let cancelled = false;
-    (async () => {
-      try {
-        const s = await api.me();
-        if (cancelled) return;
-        if (!s) return router.replace("/login");
-        setSession(s);
-        setDocs(await api.listDocuments());
-      } catch {
-        if (!cancelled) router.replace("/login");
-      }
-    })();
+    api
+      .listDocuments()
+      .then((list) => !cancelled && setDocs(list))
+      .catch((err) => console.error("Couldn't load documents:", err));
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, [isLoaded, isSignedIn, router]);
 
   const ready = docs.filter((d) => d.status === "ready");
   const effectiveScope = scope === "all" || ready.some((d) => d.id === scope) ? scope : "all";
   const panelDoc = docs.find((d) => d.id === panelDocId && d.status === "ready") ?? null;
-
-  /* ---------- Documents ---------- */
 
   const upsert = useCallback((doc: DocumentItem) => {
     setDocs((ds) => (ds.some((d) => d.id === doc.id) ? ds.map((d) => (d.id === doc.id ? doc : d)) : [doc, ...ds]));
@@ -121,8 +119,6 @@ export default function DashboardPage() {
     }
   }
 
-  /* ---------- Source panel ---------- */
-
   async function ensureContent(doc: DocumentItem) {
     const have = contents[doc.id];
     if (have && have.version === doc.version) return;
@@ -151,8 +147,6 @@ export default function DashboardPage() {
     const doc = docs.find((d) => d.id === c.documentId);
     if (doc) openDoc(doc, [c.passageId], key);
   }
-
-  /* ---------- Chat ---------- */
 
   async function runAnswer(assistantId: string, question: string, scopeIds?: string[]) {
     try {
@@ -189,9 +183,7 @@ export default function DashboardPage() {
     runAnswer(assistantId, q.text, q.scopeIds);
   }
 
-  if (!session) return null;
-
-  /* ---------- Layout ---------- */
+  if (!isLoaded || !isSignedIn) return null;
 
   const nav = (
     <>
@@ -227,17 +219,13 @@ export default function DashboardPage() {
           <Button variant="secondary" className="h-9 px-3 lg:hidden" onClick={() => setNavOpen(true)}>
             Documents{docs.length ? ` (${docs.length})` : ""}
           </Button>
-          <Logo href="/dashboard" />
         </div>
         <div className="flex items-center gap-3">
-          <span className="hidden text-sm text-graphite sm:inline">{session.email}</span>
-          <Button
-            variant="quiet"
-            className="h-9 px-3"
-            onClick={async () => {
-              await api.logout().catch(() => undefined);
-              router.push("/login");
-            }}
+          <span className="hidden text-sm text-graphite sm:inline">{user.primaryEmailAddress?.emailAddress}</span>
+          <Button variant="quiet" className="h-9 px-3" onClick={() => setKeysOpen(true)}>
+            API keys
+          </Button>
+          <Button variant="quiet" className="h-9 px-3" onClick={() => signOut({ redirectUrl: "/login" })}
           >
             Log out
           </Button>
@@ -249,7 +237,6 @@ export default function DashboardPage() {
           panelDoc ? "lg:grid-cols-[260px_minmax(0,1fr)_minmax(380px,44%)]" : "lg:grid-cols-[260px_minmax(0,1fr)]"
         }`}
       >
-        {/* Documents: sidebar on desktop, drawer on mobile */}
         <nav aria-label="Your documents" className="hidden min-h-0 overflow-y-auto border-r border-rule bg-paper p-4 lg:block">
           {nav}
         </nav>
@@ -350,7 +337,7 @@ export default function DashboardPage() {
               Cancel
             </Button>
             <Button variant="danger" disabled={deleting} onClick={confirmDelete}>
-              {deleting ? "Deleting…" : "Delete document"}
+              {deleting ? "Deletingâ€¦" : "Delete document"}
             </Button>
           </>
         }
@@ -358,6 +345,8 @@ export default function DashboardPage() {
         This permanently deletes the file, the text taken from it and its search index. It won&apos;t be used in any
         future answers, and sources from it in this chat will be marked as deleted. This can&apos;t be undone.
       </Dialog>
+
+      {keysOpen && <KeysDialog open onClose={() => setKeysOpen(false)} />}
 
       <Toast message={toast} onDone={clearToast} />
     </div>

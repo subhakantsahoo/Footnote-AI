@@ -7,7 +7,6 @@ export function fileExtension(name: string) {
   return i === -1 ? "" : name.slice(i + 1).toLowerCase();
 }
 
-/** Returns a message explaining what's wrong with the file, or null if it can be uploaded. */
 export function validateFile(file: File): string | null {
   const ext = fileExtension(file.name);
   if (!ACCEPTED_EXTENSIONS.includes(ext)) {

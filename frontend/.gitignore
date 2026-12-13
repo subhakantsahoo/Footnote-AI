@@ -1,5 +1,18 @@
+# dependencies
 node_modules
+
+# Next.js build output
 .next
-.env*.local
+out
 next-env.d.ts
 *.tsbuildinfo
+
+# secrets (keep .env.example)
+.env
+.env*.local
+
+# Clerk local keys (created in keyless dev mode)
+.clerk/
+
+# logs
+*.log

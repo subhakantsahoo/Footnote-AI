@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { FilePickerButton } from "./FilePicker";
 
-/** First-run state: no documents yet. */
 export function Dropzone({ onFiles }: { onFiles: (files: File[]) => void }) {
   const [over, setOver] = useState(false);
 

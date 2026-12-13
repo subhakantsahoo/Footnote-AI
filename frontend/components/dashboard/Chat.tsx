@@ -146,7 +146,7 @@ function AnswerBlock({
       <div className="mt-5 border-l-2 border-graphite/40 pl-4">
         <p className="font-read text-[17px] leading-[1.7]">{message.text}</p>
         <p className="mt-2 text-sm leading-relaxed text-graphite">
-          Gist only answers from what your documents say, so it won&apos;t guess. Try different wording, or check that the
+          Answers only come from what your documents say, so there&apos;s no guessing. Try different wording, or check that the
           document with this information is uploaded and included in your search.
         </p>
       </div>
@@ -304,7 +304,7 @@ function Composer({
         <label htmlFor="question" className="sr-only">
           Your question
         </label>
-        <div className={`rounded-control border bg-sheet focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-action ${disabled ? "border-rule bg-paper" : "border-graphite/40"}`}>
+        <div className={`rounded-control border bg-sheet has-[textarea:focus]:outline-2 has-[textarea:focus]:outline-offset-2 has-[textarea:focus]:outline-action ${disabled ? "border-rule bg-paper" : "border-graphite/40"}`}>
           <textarea
             id="question"
             ref={area}
@@ -322,28 +322,100 @@ function Composer({
             className="block w-full resize-none bg-transparent px-3.5 pt-3 text-[15px] leading-relaxed text-ink placeholder:text-graphite/70 focus:outline-none disabled:cursor-not-allowed"
           />
           <div className="flex items-center justify-between gap-3 px-2 pb-2 pt-1">
-            <label className="flex min-w-0 items-center gap-1.5 pl-1.5 text-xs text-graphite">
+            <div className="flex min-w-0 items-center gap-1.5 pl-1.5 text-xs text-graphite">
               <span className="shrink-0">Search in</span>
-              <select
+              <ScopePicker
                 value={scope}
                 disabled={disabled}
-                onChange={(e) => onScopeChange(e.target.value)}
-                className={`min-w-0 max-w-[14rem] truncate rounded-[4px] bg-transparent py-1 pr-1 text-xs font-medium text-ink hover:bg-shade ${focusRing}`}
-              >
-                <option value="all">All documents ({ready.length})</option>
-                {ready.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                onChange={onScopeChange}
+                options={[
+                  { value: "all", label: `All documents (${ready.length})` },
+                  ...ready.map((d) => ({ value: d.id, label: d.name })),
+                ]}
+              />
+            </div>
             <Button type="submit" className="h-9 shrink-0" disabled={disabled || busy || !text.trim()}>
               Ask
             </Button>
           </div>
         </div>
       </form>
+    </div>
+  );
+}
+
+// Custom dropdown: a native <select> list can't be styled. Opens upward because the chat box is at the bottom.
+function ScopePicker({
+  value,
+  options,
+  disabled,
+  onChange,
+}: {
+  value: string;
+  options: { value: string; label: string }[];
+  disabled?: boolean;
+  onChange: (value: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const current = options.find((o) => o.value === value) ?? options[0];
+
+  // Close on a click outside or on Escape.
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => !root.current?.contains(e.target as Node) && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={root} className="relative min-w-0">
+      <button
+        type="button"
+        disabled={disabled}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className={`flex max-w-[14rem] items-center gap-1 rounded-[4px] px-1.5 py-1 font-medium text-ink hover:bg-shade disabled:cursor-not-allowed disabled:opacity-60 ${focusRing}`}
+      >
+        <span className="truncate">{current.label}</span>
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`}>
+          <path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+        </svg>
+      </button>
+      {open && (
+        <ul
+          role="listbox"
+          className="absolute bottom-full left-0 z-30 mb-1.5 max-h-64 w-64 overflow-y-auto rounded-control border border-rule bg-sheet py-1 shadow-[0_12px_32px_-12px_rgb(28_35_51/0.3)]"
+        >
+          {options.map((o) => (
+            <li key={o.value} role="option" aria-selected={o.value === value}>
+              <button
+                type="button"
+                onClick={() => {
+                  onChange(o.value);
+                  setOpen(false);
+                }}
+                className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-paper focus-visible:bg-paper focus-visible:outline-none ${
+                  o.value === value ? "font-medium text-ink" : "text-graphite"
+                }`}
+              >
+                <span className="truncate">{o.label}</span>
+                {o.value === value && (
+                  <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden className="shrink-0 text-action">
+                    <path d="M2.5 6.5 5 9l4.5-6" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                  </svg>
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

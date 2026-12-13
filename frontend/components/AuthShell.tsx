@@ -1,5 +1,3 @@
-import { Logo } from "./ui";
-
 export function AuthShell({
   title,
   subtitle,
@@ -14,7 +12,6 @@ export function AuthShell({
   return (
     <main className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <section className="flex flex-col px-6 py-8 sm:px-12 lg:px-16 xl:px-24">
-        <Logo />
         <div className="flex flex-1 items-center">
           <div className="w-full max-w-sm py-12">
             <h1 className="text-[2rem] font-semibold leading-tight tracking-tight">{title}</h1>
@@ -66,7 +63,7 @@ function SamplePage() {
         </div>
       </div>
       <p className="mt-10 max-w-xs text-sm leading-relaxed text-graphite">
-        Every answer links to the line it came from. If your documents don&apos;t say, Gist tells you instead of
+        Every answer links to the line it came from. If your documents don&apos;t say, you&apos;re told so instead of
         guessing.
       </p>
     </div>
