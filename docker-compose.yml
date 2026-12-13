@@ -1,0 +1,27 @@
+services:
+  # Redis-compatible store for the BullMQ job queue.
+  valkey:
+    image: valkey/valkey:8
+    ports:
+      - "6379:6379"
+
+  # Vector DB: the chunks and their embeddings.
+  qdrant:
+    image: qdrant/qdrant
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant-data:/qdrant/storage
+
+  # Document records: name, status, owner, version.
+  mongo:
+    image: mongo:8
+    ports:
+      - "27030:27017"
+    volumes:
+      - mongo-data:/data/db
+
+# Named volumes keep data when containers are removed (docker compose down).
+volumes:
+  qdrant-data:
+  mongo-data:

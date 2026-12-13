@@ -93,7 +93,7 @@ POST   /auth/logout                                -> 204 (clears cookie)
 GET    /auth/me                                    -> Session, or 401
 
 GET    /documents                                  -> DocumentItem[]
-POST   /documents            multipart: file, replaceId? -> DocumentItem (status "uploading"), then process async
+POST   /upload/pdf           multipart: file, replaceId? -> DocumentItem (status "uploading"), then process async
 GET    /documents/:id                              -> DocumentItem (frontend polls: uploading -> reading -> indexing -> ready | error)
 GET    /documents/:id/content                      -> DocumentContent { documentId, version, passages, overview }
 DELETE /documents/:id                              -> 204
